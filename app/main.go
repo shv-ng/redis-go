@@ -1,10 +1,15 @@
 package main
 
 import (
+	"bufio"
+	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 )
+
+var rn = []byte{'\r', '\n'}
 
 func main() {
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -30,11 +35,32 @@ func main() {
 
 func handler(conn net.Conn) {
 	defer conn.Close()
+	reader := bufio.NewReader(conn)
+	for {
+		skip3rn(reader)
+		response(conn, []byte("+PONG\r\n"))
+	}
+}
 
-	pong := []byte("+PONG\r\n")
+func skip3rn(r *bufio.Reader) {
+	for range 3 {
+		for {
+			b, err := r.ReadBytes('\n')
+			if err != nil && !errors.Is(err, io.EOF) {
+				fmt.Println("error:", err)
+			}
+			// found rn
+			if len(b) >= 2 && b[len(b)-2] == '\r' {
+				break
+			}
+		}
+	}
+}
+
+func response(w io.Writer, msg []byte) {
 	sent := 0
-	for sent < len(pong) {
-		n, err := conn.Write(pong[sent:])
+	for sent < len(msg) {
+		n, err := w.Write(msg[sent:])
 		if err != nil {
 			fmt.Println("Error while sending to conn", err.Error())
 			continue
