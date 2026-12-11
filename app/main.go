@@ -9,8 +9,6 @@ import (
 	"os"
 )
 
-var rn = []byte{'\r', '\n'}
-
 func main() {
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
 	fmt.Println("Logs from your program will appear here!")
@@ -35,36 +33,28 @@ func main() {
 
 func handler(conn net.Conn) {
 	defer conn.Close()
-	reader := bufio.NewReader(conn)
+	r := bufio.NewReader(conn)
+	w := bufio.NewWriter(conn)
+
 	for {
-		skip3rn(reader)
-		response(conn, []byte("+PONG\r\n"))
-	}
-}
+		v, err := ParseValue(r)
 
-func skip3rn(r *bufio.Reader) {
-	for range 3 {
-		for {
-			b, err := r.ReadBytes('\n')
-			if err != nil && !errors.Is(err, io.EOF) {
-				fmt.Println("error:", err)
-			}
-			// found rn
-			if len(b) >= 2 && b[len(b)-2] == '\r' {
-				break
-			}
+		if errors.Is(err, io.EOF) {
+			return
 		}
-	}
-}
 
-func response(w io.Writer, msg []byte) {
-	sent := 0
-	for sent < len(msg) {
-		n, err := w.Write(msg[sent:])
 		if err != nil {
-			fmt.Println("Error while sending to conn", err.Error())
-			continue
+			response(w, EncodeToError(err.Error(), ErrError))
+			return
 		}
-		sent += n
+
+		response(w, CommandResp(v))
+	}
+}
+
+func response(w *bufio.Writer, msg []byte) {
+	w.Write(msg)
+	if err := w.Flush(); err != nil {
+		fmt.Println("Error: ", err)
 	}
 }
