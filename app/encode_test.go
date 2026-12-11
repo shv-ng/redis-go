@@ -43,6 +43,11 @@ func TestEncodeToBulkString(t *testing.T) {
 			[]byte("OK"),
 			[]byte("$2\r\nOK\r\n"),
 		},
+		{
+			"empty",
+			[]byte(""),
+			[]byte("$0\r\n\r\n"),
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -89,12 +94,12 @@ func TestEncodeToError(t *testing.T) {
 		{
 			"simple error",
 			"errr",
-			[]byte("-errr\r\n"),
+			[]byte("-ERR errr\r\n"),
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := main.EncodeToError(tt.s)
+			got := main.EncodeToError(tt.s, main.ErrError)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
 				t.Errorf("EncodeToError() = %v, want %v", got, tt.want)

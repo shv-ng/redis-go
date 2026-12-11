@@ -20,18 +20,20 @@ func main() {
 		os.Exit(1)
 	}
 
+	st := NewStore()
+
 	for {
 		conn, err := l.Accept()
 		if err != nil {
 			fmt.Println("Error accepting connection: ", err.Error())
 			os.Exit(1)
 		}
-		go handler(conn)
+		go handler(conn, st)
 	}
 
 }
 
-func handler(conn net.Conn) {
+func handler(conn net.Conn, st *Store) {
 	defer conn.Close()
 	r := bufio.NewReader(conn)
 	w := bufio.NewWriter(conn)
@@ -48,7 +50,7 @@ func handler(conn net.Conn) {
 			return
 		}
 
-		response(w, CommandResp(v))
+		response(w, Dispatch(v, st))
 	}
 }
 

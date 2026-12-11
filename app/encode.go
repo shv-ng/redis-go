@@ -1,6 +1,15 @@
 package main
 
-import "strconv"
+import (
+	"strconv"
+)
+
+type ErrorType int
+
+const (
+	ErrError ErrorType = iota
+	WrongType
+)
 
 // OK -> +OK\r\n
 func EncodeToSimpleString(b []byte) []byte {
@@ -50,13 +59,6 @@ func EncodeToArray(b [][]byte) []byte {
 	return buf
 }
 
-type ErrorType int
-
-const (
-	ErrError ErrorType = iota
-	WrongType
-)
-
 func EncodeToError(s string, errType ErrorType) []byte {
 	e := "-"
 	switch errType {
@@ -68,4 +70,8 @@ func EncodeToError(s string, errType ErrorType) []byte {
 
 	e += s + "\r\n"
 	return []byte(e)
+}
+
+func EncodeNullBulkString() []byte {
+	return []byte("$-1\r\n")
 }
