@@ -87,7 +87,7 @@ func (s *Store) RPush(key string, val []byte) (int, error) {
 
 	if ok {
 		old.List.RPush(val)
-		return old.List.Len, nil
+		return old.List.Count, nil
 	}
 
 	e := &Entity{
@@ -100,7 +100,21 @@ func (s *Store) RPush(key string, val []byte) (int, error) {
 	e.List.RPush(val)
 	s.Map[key] = e
 
-	return e.List.Len, nil
+	return e.List.Count, nil
+}
+func (s *Store) LRange(key string, start, stop int) ([][]byte, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+
+	val, ok := s.Map[key]
+	if !ok {
+		return [][]byte{}, nil
+	}
+
+	if val.Type != ListType {
+		return nil, errors.New("wrong operation against a key holding different kind")
+	}
+	return val.List.LRange(start, stop), nil
 }
 
 func expired(t int64) bool {
