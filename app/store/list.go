@@ -40,6 +40,18 @@ func (l *List) RPush(val []byte) {
 	l.Count += 1
 }
 
+func (l *List) LPush(val []byte) {
+	if len(l.Left.Data) >= ChunkLimit {
+		nc := NewChunk()
+		l.Left.Left = nc
+		nc.Right = l.Left
+		l.Left = nc
+	}
+
+	l.Left.Data = append([][]byte{val}, l.Left.Data...)
+	l.Count += 1
+}
+
 func (l *List) LRange(start, stop int) [][]byte {
 	if start < 0 {
 		start += l.Count

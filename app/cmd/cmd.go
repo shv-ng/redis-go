@@ -42,6 +42,11 @@ var (
 			ArgC: -3,
 			Func: RPush,
 		},
+		"LPUSH": {
+			Name: "LPUSH",
+			ArgC: -3,
+			Func: LPush,
+		},
 		"LRANGE": {
 			Name: "LRANGE",
 			ArgC: 4,
