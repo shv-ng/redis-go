@@ -1,4 +1,4 @@
-package main
+package parser
 
 import (
 	"bufio"
@@ -41,6 +41,14 @@ func ExpectByte(r *bufio.Reader, a byte) error {
 }
 
 func ParseValue(r *bufio.Reader) (Value, error) {
+	// uncomment to see raw bytes
+	// buf := make([]byte, 8*1024)
+	// n, err := r.Read(buf)
+	//
+	// fmt.Printf("buf: %q\n", buf[:n])
+	//
+	// return Value{}, err
+
 	b, err := r.Peek(1)
 	if err != nil && !errors.Is(err, io.EOF) {
 		return Value{}, fmt.Errorf("got error while peeking: %w", err)

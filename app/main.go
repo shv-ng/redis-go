@@ -7,6 +7,11 @@ import (
 	"io"
 	"net"
 	"os"
+
+	"github.com/codecrafters-io/redis-starter-go/app/cmd"
+	"github.com/codecrafters-io/redis-starter-go/app/encode"
+	"github.com/codecrafters-io/redis-starter-go/app/parser"
+	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
 func main() {
@@ -20,7 +25,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	st := NewStore()
+	st := store.New()
 
 	for {
 		conn, err := l.Accept()
@@ -33,24 +38,24 @@ func main() {
 
 }
 
-func handler(conn net.Conn, st *Store) {
+func handler(conn net.Conn, st *store.Store) {
 	defer conn.Close()
 	r := bufio.NewReader(conn)
 	w := bufio.NewWriter(conn)
 
 	for {
-		v, err := ParseValue(r)
+		v, err := parser.ParseValue(r)
 
 		if errors.Is(err, io.EOF) {
 			return
 		}
 
 		if err != nil {
-			response(w, EncodeToError(err.Error(), ErrError))
+			response(w, encode.ToError(err.Error(), encode.Err))
 			return
 		}
 
-		response(w, Dispatch(v, st))
+		response(w, cmd.Dispatch(v, st))
 	}
 }
 

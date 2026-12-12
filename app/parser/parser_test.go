@@ -1,11 +1,11 @@
-package main_test
+package parser_test
 
 import (
 	"bufio"
 	"strings"
 	"testing"
 
-	main "github.com/codecrafters-io/redis-starter-go/app"
+	"github.com/codecrafters-io/redis-starter-go/app/parser"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -14,14 +14,14 @@ func TestParseSimpleString(t *testing.T) {
 		name string // description of this test case
 		// Named input parameters for target function.
 		r       *bufio.Reader
-		want    main.Value
+		want    parser.Value
 		wantErr bool
 	}{
 		{
 			"simple string",
 			bufio.NewReader(strings.NewReader("+OK\r\n")),
-			main.Value{
-				Kind: main.StrKind,
+			parser.Value{
+				Kind: parser.StrKind,
 				Str:  []byte("OK"),
 			},
 			false,
@@ -29,7 +29,7 @@ func TestParseSimpleString(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, gotErr := main.ParseSimpleString(tt.r)
+			got, gotErr := parser.ParseSimpleString(tt.r)
 			if gotErr != nil {
 				if !tt.wantErr {
 					t.Errorf("ParseSimpleString() failed: %v", gotErr)
@@ -51,19 +51,19 @@ func TestParseBulkString(t *testing.T) {
 		name string // description of this test case
 		// Named input parameters for target function.
 		r       *bufio.Reader
-		want    main.Value
+		want    parser.Value
 		wantErr bool
 	}{
 		{
 			"ok case",
 			bufio.NewReader(strings.NewReader("$5\r\nhello\r\n")),
-			main.Value{Kind: main.StrKind, Str: []byte("hello")},
+			parser.Value{Kind: parser.StrKind, Str: []byte("hello")},
 			false,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, gotErr := main.ParseBulkString(tt.r)
+			got, gotErr := parser.ParseBulkString(tt.r)
 			if gotErr != nil {
 				if !tt.wantErr {
 					t.Errorf("ParseBulkString() failed: %v", gotErr)
@@ -86,27 +86,27 @@ func TestParseValue(t *testing.T) {
 		name string // description of this test case
 		// Named input parameters for target function.
 		r       *bufio.Reader
-		want    main.Value
+		want    parser.Value
 		wantErr bool
 	}{
 		{
 			"simple string",
 			bufio.NewReader(strings.NewReader("+PONG\r\n")),
-			main.Value{Kind: main.StrKind, Str: []byte("PONG")},
+			parser.Value{Kind: parser.StrKind, Str: []byte("PONG")},
 			false,
 		},
 		{
 			"bulk string",
 			bufio.NewReader(strings.NewReader("$5\r\nhello\r\n")),
-			main.Value{Kind: main.StrKind, Str: []byte("hello")},
+			parser.Value{Kind: parser.StrKind, Str: []byte("hello")},
 			false,
 		},
 		{
 			"array",
 			bufio.NewReader(strings.NewReader("*2\r\n$4\r\nECHO\r\n$2\r\nhi\r\n")),
-			main.Value{Kind: main.ArrayKind, Array: []main.Value{
-				{Kind: main.StrKind, Str: []byte("ECHO")},
-				{Kind: main.StrKind, Str: []byte("hi")},
+			parser.Value{Kind: parser.ArrayKind, Array: []parser.Value{
+				{Kind: parser.StrKind, Str: []byte("ECHO")},
+				{Kind: parser.StrKind, Str: []byte("hi")},
 			},
 			},
 			false,
@@ -114,7 +114,7 @@ func TestParseValue(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, gotErr := main.ParseValue(tt.r)
+			got, gotErr := parser.ParseValue(tt.r)
 			if gotErr != nil {
 				if !tt.wantErr {
 					t.Errorf("ParseValue() failed: %v", gotErr)

@@ -1,9 +1,9 @@
-package main_test
+package encode_test
 
 import (
 	"testing"
 
-	main "github.com/codecrafters-io/redis-starter-go/app"
+	"github.com/codecrafters-io/redis-starter-go/app/encode"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -21,7 +21,7 @@ func TestEncodeToSimpleString(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := main.EncodeToSimpleString(tt.b)
+			got := encode.ToSimpleString(tt.b)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
 				t.Errorf("EncodeToSimpleString() = %v, want %v", got, tt.want)
@@ -51,7 +51,7 @@ func TestEncodeToBulkString(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := main.EncodeToBulkString(tt.b)
+			got := encode.ToBulkString(tt.b)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
 				t.Errorf("EncodeToBulkString() = %v, want %v", got, tt.want)
@@ -75,7 +75,7 @@ func TestEncodeToArray(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := main.EncodeToArray(tt.b)
+			got := encode.ToArray(tt.b)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
 				t.Errorf("EncodeToArray() = %v, want %v", got, tt.want)
@@ -99,7 +99,7 @@ func TestEncodeToError(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := main.EncodeToError(tt.s, main.ErrError)
+			got := encode.ToError(tt.s, encode.Err)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
 				t.Errorf("EncodeToError() = %v, want %v", got, tt.want)

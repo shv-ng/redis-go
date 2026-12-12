@@ -1,4 +1,4 @@
-package main
+package encode
 
 import (
 	"strconv"
@@ -7,12 +7,12 @@ import (
 type ErrorType int
 
 const (
-	ErrError ErrorType = iota
+	Err ErrorType = iota
 	WrongType
 )
 
 // OK -> +OK\r\n
-func EncodeToSimpleString(b []byte) []byte {
+func ToSimpleString(b []byte) []byte {
 	l := len(b)
 	l += 1 // for +...
 	l += 2 // for crlf
@@ -27,7 +27,7 @@ func EncodeToSimpleString(b []byte) []byte {
 }
 
 // OK -> $2\r\nOK\r\n
-func EncodeToBulkString(b []byte) []byte {
+func ToBulkString(b []byte) []byte {
 	l := len(b)
 
 	buf := make([]byte, 0, l+16) // inc cap so any fit
@@ -43,7 +43,7 @@ func EncodeToBulkString(b []byte) []byte {
 }
 
 // ECHO, hi -> *2\r\n$4\r\nECHO\r\n$2\r\nhi\r\n
-func EncodeToArray(b [][]byte) []byte {
+func ToArray(b [][]byte) []byte {
 	count := len(b)
 
 	var buf []byte
@@ -53,13 +53,13 @@ func EncodeToArray(b [][]byte) []byte {
 	buf = append(buf, '\r', '\n')
 
 	for i := range count {
-		buf = append(buf, EncodeToBulkString(b[i])...)
+		buf = append(buf, ToBulkString(b[i])...)
 	}
 
 	return buf
 }
 
-func EncodeToError(s string, errType ErrorType) []byte {
+func ToError(s string, errType ErrorType) []byte {
 	e := "-"
 	switch errType {
 	case WrongType:
@@ -72,6 +72,6 @@ func EncodeToError(s string, errType ErrorType) []byte {
 	return []byte(e)
 }
 
-func EncodeNullBulkString() []byte {
+func NullBulkString() []byte {
 	return []byte("$-1\r\n")
 }
