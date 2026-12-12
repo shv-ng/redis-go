@@ -1,12 +1,13 @@
-package parser
+package resp
 
 import (
 	"bufio"
 	"bytes"
 	"errors"
-	"fmt"
 	"io"
 	"strconv"
+
+	"github.com/codecrafters-io/redis-starter-go/app/core"
 )
 
 type Kind int
@@ -32,10 +33,10 @@ var (
 func ExpectByte(r *bufio.Reader, a byte) error {
 	b, err := r.ReadByte()
 	if err != nil {
-		return fmt.Errorf("error on expect check: %w", err)
+		return core.ErrProtocol
 	}
 	if b != a {
-		return fmt.Errorf("expect: %q, got %q", a, b)
+		return core.ErrProtocol
 	}
 	return nil
 }
@@ -51,10 +52,10 @@ func ParseValue(r *bufio.Reader) (Value, error) {
 
 	b, err := r.Peek(1)
 	if err != nil && !errors.Is(err, io.EOF) {
-		return Value{}, fmt.Errorf("got error while peeking: %w", err)
+		return Value{}, core.ErrProtocol
 	}
 	if len(b) != 1 {
-		return Value{}, fmt.Errorf("can't peek")
+		return Value{}, core.ErrProtocol
 	}
 
 	switch b[0] {
@@ -65,7 +66,7 @@ func ParseValue(r *bufio.Reader) (Value, error) {
 	case '*':
 		return ParseArray(r)
 	default:
-		return Value{}, fmt.Errorf("invalid charater: %q", b[0])
+		return Value{}, core.ErrProtocol
 	}
 }
 
@@ -77,12 +78,12 @@ func ParseSimpleString(r *bufio.Reader) (Value, error) {
 
 	b, err := r.ReadBytes('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
-		return Value{}, fmt.Errorf("fail to read byte: %w", err)
+		return Value{}, core.ErrProtocol
 	}
 
 	b, ok := bytes.CutSuffix(b, crlf)
 	if !ok {
-		return Value{}, fmt.Errorf("invalid charater: %q", b[len(b)-1])
+		return Value{}, core.ErrProtocol
 	}
 
 	return Value{
@@ -99,17 +100,17 @@ func ParseBulkString(r *bufio.Reader) (Value, error) {
 
 	b, err := r.ReadBytes('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
-		return Value{}, fmt.Errorf("fail to read byte: %w", err)
+		return Value{}, core.ErrProtocol
 	}
 
 	b, ok := bytes.CutSuffix(b, crlf)
 	if !ok {
-		return Value{}, fmt.Errorf("invalid charater: %q", b[len(b)-1])
+		return Value{}, core.ErrProtocol
 	}
 
 	length, err := strconv.Atoi(string(b))
 	if err != nil {
-		return Value{}, fmt.Errorf("fail to convert to int: %w", err)
+		return Value{}, core.ErrProtocol
 	}
 
 	if length == -1 {
@@ -121,14 +122,14 @@ func ParseBulkString(r *bufio.Reader) (Value, error) {
 	for length > 0 {
 		n, err := io.ReadFull(r, data)
 		if err != nil {
-			return Value{}, fmt.Errorf("fail to read: %w", err)
+			return Value{}, core.ErrProtocol
 		}
 		length -= n
 	}
 
 	data, ok = bytes.CutSuffix(data, crlf)
 	if !ok {
-		return Value{}, fmt.Errorf("invalid trailing: %q", data[len(data)-1])
+		return Value{}, core.ErrProtocol
 	}
 
 	return Value{
@@ -145,17 +146,17 @@ func ParseArray(r *bufio.Reader) (Value, error) {
 
 	b, err := r.ReadBytes('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
-		return Value{}, fmt.Errorf("fail to read byte: %w", err)
+		return Value{}, core.ErrProtocol
 	}
 
 	b, ok := bytes.CutSuffix(b, crlf)
 	if !ok {
-		return Value{}, fmt.Errorf("invalid charater: %q", b[len(b)-1])
+		return Value{}, core.ErrProtocol
 	}
 
 	count, err := strconv.Atoi(string(b))
 	if err != nil {
-		return Value{}, fmt.Errorf("fail to convert to int: %w", err)
+		return Value{}, core.ErrProtocol
 	}
 
 	v := Value{
@@ -166,7 +167,7 @@ func ParseArray(r *bufio.Reader) (Value, error) {
 	for range count {
 		val, err := ParseValue(r)
 		if err != nil {
-			return Value{}, fmt.Errorf("fail to parse value: %w", err)
+			return Value{}, core.ErrProtocol
 		}
 		v.Array = append(v.Array, val)
 	}

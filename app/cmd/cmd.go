@@ -1,22 +1,22 @@
 package cmd
 
 import (
-	"fmt"
 	"strings"
 
-	"github.com/codecrafters-io/redis-starter-go/app/encode"
-	"github.com/codecrafters-io/redis-starter-go/app/parser"
+	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/resp"
 	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
 type Command struct {
 	Name string
 	ArgC int
-	Func func(*store.Store, ...parser.Value) []byte
+	Func func(*store.Store, ...resp.Value) []byte
 }
 
 var (
 	commands = map[string]Command{
+		// server
 		"PING": {
 			Name: "PING",
 			ArgC: 1,
@@ -27,6 +27,7 @@ var (
 			ArgC: 2,
 			Func: Echo,
 		},
+		// string
 		"GET": {
 			Name: "GET",
 			ArgC: 2,
@@ -37,6 +38,7 @@ var (
 			ArgC: -3,
 			Func: Set,
 		},
+		// list
 		"RPUSH": {
 			Name: "RPUSH",
 			ArgC: -3,
@@ -52,19 +54,24 @@ var (
 			ArgC: 4,
 			Func: LRange,
 		},
+		"LLEN":{
+			Name: "LLEN",
+			ArgC: 2,
+			Func: LLen,
+		},
 	}
 )
 
-func Dispatch(v parser.Value, st *store.Store) []byte {
+func Dispatch(v resp.Value, st *store.Store) []byte {
 	switch v.Kind {
-	case parser.ArrayKind:
+	case resp.ArrayKind:
 		l := len(v.Array)
 		if l == 0 {
-			return encode.NullBulkString()
+			return resp.NullBulkString()
 		}
 
-		if v.Array[0].Kind != parser.StrKind {
-			return encode.ToError("unknown command", encode.Err)
+		if v.Array[0].Kind != resp.StrKind {
+			return resp.ToError(core.ErrProtocol)
 		}
 
 		rawName := string(v.Array[0].Str)
@@ -72,12 +79,11 @@ func Dispatch(v parser.Value, st *store.Store) []byte {
 
 		cmd, ok := commands[name]
 		if !ok {
-			return encode.ToError(fmt.Sprintf("unknown command '%s'", rawName), encode.Err)
+			return resp.ToError(core.ErrUnknownCmd(rawName))
 		}
 
 		if (cmd.ArgC > 0 && cmd.ArgC != l) || (cmd.ArgC < 0 && -l > cmd.ArgC) {
-			return encode.ToError(
-				fmt.Sprintf("wrong number of args for '%s' command", name), encode.Err)
+			return resp.ToError(core.ErrWrongArgC)
 		}
 
 		if l == 1 {
@@ -87,8 +93,5 @@ func Dispatch(v parser.Value, st *store.Store) []byte {
 		return cmd.Func(st, v.Array[1:]...)
 	}
 
-	return encode.ToError("unhandled kind", encode.Err)
+	return resp.ToError(core.ErrProtocol)
 }
-
-
-

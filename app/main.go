@@ -9,8 +9,7 @@ import (
 	"os"
 
 	"github.com/codecrafters-io/redis-starter-go/app/cmd"
-	"github.com/codecrafters-io/redis-starter-go/app/encode"
-	"github.com/codecrafters-io/redis-starter-go/app/parser"
+	"github.com/codecrafters-io/redis-starter-go/app/resp"
 	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
@@ -44,14 +43,14 @@ func handler(conn net.Conn, st *store.Store) {
 	w := bufio.NewWriter(conn)
 
 	for {
-		v, err := parser.ParseValue(r)
+		v, err := resp.ParseValue(r)
 
 		if errors.Is(err, io.EOF) {
 			return
 		}
 
 		if err != nil {
-			response(w, encode.ToError(err.Error(), encode.Err))
+			response(w, resp.ToError(err))
 			return
 		}
 

@@ -1,0 +1,70 @@
+package cmd
+
+import (
+	"strconv"
+
+	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/resp"
+	"github.com/codecrafters-io/redis-starter-go/app/store"
+)
+
+func LRange(st *store.Store, args ...resp.Value) []byte {
+	key := string(args[0].Str) // def be string
+	start, err := strconv.Atoi(string(args[1].Str))
+	if err != nil {
+		return resp.ToError(core.ErrNonInt)
+	}
+
+	stop, err := strconv.Atoi(string(args[2].Str))
+	if err != nil {
+		return resp.ToError(core.ErrNonInt)
+	}
+
+	b, err := st.LRange(key, start, stop)
+	if err != nil {
+		return resp.ToError(err)
+	}
+	return resp.ToArray(b)
+}
+
+func RPush(st *store.Store, args ...resp.Value) []byte {
+	key := string(args[0].Str) // def be string
+
+	buf := make([][]byte, 0, len(args)-1)
+	for i := range len(args) - 1 {
+		buf = append(buf, args[i+1].Str)
+
+	}
+	n, err := st.RPush(key, buf...)
+	if err != nil {
+		return resp.ToError(err)
+	}
+
+	return resp.ToInt(n)
+}
+
+func LPush(st *store.Store, args ...resp.Value) []byte {
+	key := string(args[0].Str) // def be string
+
+	buf := make([][]byte, 0, len(args)-1)
+	for i := range len(args) - 1 {
+		buf = append(buf, args[i+1].Str)
+
+	}
+	n, err := st.LPush(key, buf...)
+	if err != nil {
+		return resp.ToError(err)
+	}
+
+	return resp.ToInt(n)
+}
+
+func LLen(st *store.Store, args ...resp.Value) []byte {
+	key := string(args[0].Str)
+	n, err := st.LLen(key)
+	if err != nil {
+		return resp.ToError(err)
+	}
+
+	return resp.ToInt(n)
+}

@@ -1,13 +1,14 @@
-package encode_test
+package resp_test
 
 import (
+	"errors"
 	"testing"
 
-	"github.com/codecrafters-io/redis-starter-go/app/encode"
+	"github.com/codecrafters-io/redis-starter-go/app/resp"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestEncodeToSimpleString(t *testing.T) {
+func TestRespToSimpleString(t *testing.T) {
 	tests := []struct {
 		name string // description of this test case
 		b    []byte
@@ -21,16 +22,16 @@ func TestEncodeToSimpleString(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := encode.ToSimpleString(tt.b)
+			got := resp.ToSimpleString(tt.b)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
-				t.Errorf("EncodeToSimpleString() = %v, want %v", got, tt.want)
+				t.Errorf("respToSimpleString() = %v, want %v", got, tt.want)
 			}
 		})
 	}
 }
 
-func TestEncodeToBulkString(t *testing.T) {
+func TestRespToBulkString(t *testing.T) {
 	tests := []struct {
 		name string // description of this test case
 		// Named input parameters for target function.
@@ -51,16 +52,16 @@ func TestEncodeToBulkString(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := encode.ToBulkString(tt.b)
+			got := resp.ToBulkString(tt.b)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
-				t.Errorf("EncodeToBulkString() = %v, want %v", got, tt.want)
+				t.Errorf("respToBulkString() = %v, want %v", got, tt.want)
 			}
 		})
 	}
 }
 
-func TestEncodeToArray(t *testing.T) {
+func TestRespToArray(t *testing.T) {
 	tests := []struct {
 		name string // description of this test case
 		// Named input parameters for target function.
@@ -75,34 +76,34 @@ func TestEncodeToArray(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := encode.ToArray(tt.b)
+			got := resp.ToArray(tt.b)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
-				t.Errorf("EncodeToArray() = %v, want %v", got, tt.want)
+				t.Errorf("respToArray() = %v, want %v", got, tt.want)
 			}
 		})
 	}
 }
 
-func TestEncodeToError(t *testing.T) {
+func TestRespToError(t *testing.T) {
 	tests := []struct {
 		name string // description of this test case
 		// Named input parameters for target function.
-		s    string
+		err  error
 		want []byte
 	}{
 		{
 			"simple error",
-			"errr",
+			errors.New("errr"),
 			[]byte("-ERR errr\r\n"),
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := encode.ToError(tt.s, encode.Err)
+			got := resp.ToError(tt.err)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
-				t.Errorf("EncodeToError() = %v, want %v", got, tt.want)
+				t.Errorf("respToError() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -123,7 +124,7 @@ func TestToInt(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := encode.ToInt(tt.n)
+			got := resp.ToInt(tt.n)
 			// TODO: update the condition below to compare got with tt.want.
 			if !assert.Equal(t, tt.want, got) {
 				t.Errorf("ToInt() = %v, want %v", got, tt.want)

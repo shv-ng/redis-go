@@ -1,28 +1,45 @@
 package cmd
 
 import (
-	"errors"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/codecrafters-io/redis-starter-go/app/encode"
-	"github.com/codecrafters-io/redis-starter-go/app/parser"
+	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/resp"
 	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
+
+
+func Get(st *store.Store, args ...resp.Value) []byte {
+	key := string(args[0].Str) // def be string
+
+	val, err := st.Get(key)
+	if err != nil {
+		return resp.ToError(err)
+	}
+
+	if val == nil {
+		return resp.NullBulkString()
+	}
+
+	return resp.ToBulkString(val)
+}
+
+
 
 type setOpts struct {
 	Ex int
 	Px int
 }
 
-func Set(st *store.Store, args ...parser.Value) []byte {
-	ok := encode.ToSimpleString([]byte("OK"))
+func Set(st *store.Store, args ...resp.Value) []byte {
+	ok := resp.ToSimpleString([]byte("OK"))
 
 	key := string(args[0].Str) // def be string
 
-	if args[1].Kind != parser.StrKind {
-		return encode.ToError("protocal error", encode.Err)
+	if args[1].Kind != resp.StrKind {
+		return resp.ToError(core.ErrProtocol)
 	}
 
 	value := args[1].Str
@@ -34,7 +51,7 @@ func Set(st *store.Store, args ...parser.Value) []byte {
 
 	ops, err := makeOpt(args[2:])
 	if err != nil {
-		return encode.ToError(err.Error(), encode.Err)
+		return resp.ToError(err)
 	}
 
 	if ops.Ex > 0 {
@@ -51,24 +68,20 @@ func Set(st *store.Store, args ...parser.Value) []byte {
 }
 
 func extTime(t []byte) (int, error) {
-	invalidtime := errors.New("invalid expire time")
-
 	tt, err := strconv.Atoi(string(t))
 	if err != nil || tt <= 0 {
-		return 0, invalidtime
+		return 0, core.ErrInvalidTime
 	}
 
 	return tt, nil
 }
 
-func makeOpt(args []parser.Value) (setOpts, error) {
+func makeOpt(args []resp.Value) (setOpts, error) {
 	op := setOpts{}
-	se := errors.New("syntax error")
-
 	for i := 0; i < len(args); i++ {
 		// sub command always in string
-		if args[i].Kind != parser.StrKind {
-			return setOpts{}, se
+		if args[i].Kind != resp.StrKind {
+			return setOpts{}, core.ErrSyntaxError
 		}
 
 		s := string(args[i].Str)
@@ -77,7 +90,7 @@ func makeOpt(args []parser.Value) (setOpts, error) {
 		switch s {
 		case "EX":
 			if i+1 >= len(args) || op.Px != 0 {
-				return setOpts{}, se
+				return setOpts{}, core.ErrSyntaxError
 			}
 			i++
 			t, err := extTime(args[i].Str)
@@ -88,7 +101,7 @@ func makeOpt(args []parser.Value) (setOpts, error) {
 
 		case "PX":
 			if i+1 >= len(args) || op.Ex != 0 {
-				return setOpts{}, se
+				return setOpts{}, core.ErrSyntaxError
 			}
 			i++
 			t, err := extTime(args[i].Str)
@@ -98,7 +111,7 @@ func makeOpt(args []parser.Value) (setOpts, error) {
 			op.Px = t
 
 		default:
-			return setOpts{}, se
+			return setOpts{}, core.ErrSyntaxError
 		}
 	}
 	return op, nil

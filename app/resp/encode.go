@@ -1,14 +1,11 @@
-package encode
+package resp
 
 import (
+	"errors"
+	"fmt"
 	"strconv"
-)
 
-type ErrorType int
-
-const (
-	Err ErrorType = iota
-	WrongType
+	"github.com/codecrafters-io/redis-starter-go/app/core"
 )
 
 // OK -> +OK\r\n
@@ -65,17 +62,11 @@ func ToInt(n int) []byte {
 	return []byte(":" + s + "\r\n")
 }
 
-func ToError(s string, errType ErrorType) []byte {
-	e := "-"
-	switch errType {
-	case WrongType:
-		e += "WRONGTYPE "
-	default:
-		e += "ERR "
+func ToError(err error) []byte {
+	if errors.Is(err, core.ErrWrongType) {
+		return fmt.Appendf(nil, "-WRONGTYPE %s\r\n", err.Error())
 	}
-
-	e += s + "\r\n"
-	return []byte(e)
+	return fmt.Appendf(nil, "-ERR %s\r\n", err.Error())
 }
 
 func NullBulkString() []byte {

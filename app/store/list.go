@@ -1,92 +1,97 @@
 package store
 
-const ChunkLimit = 64
+import "github.com/codecrafters-io/redis-starter-go/app/core"
 
-type List struct {
-	Left  *Chunk
-	Right *Chunk
-	Count int
+func (s *Store) RPush(key string, val ...[]byte) (int, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+
+	old := s.lookup(key)
+	if old != nil && old.Type != ListType {
+		return 0, core.ErrWrongType
+	}
+
+	if old != nil {
+		for _, v := range val {
+			old.List.RPush(v)
+		}
+		return old.List.Count, nil
+	}
+
+	e := &Entity{
+		Type:      ListType,
+		Data:      nil,
+		List:      NewList(),
+		ExpiredAt: 0,
+	}
+
+	for _, v := range val {
+		e.List.RPush(v)
+	}
+	s.Map[key] = e
+
+	return e.List.Count, nil
 }
 
-type Chunk struct {
-	Left  *Chunk
-	Right *Chunk
-	Data  [][]byte
+func (s *Store) LPush(key string, val ...[]byte) (int, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+
+	old := s.lookup(key)
+	if old != nil && old.Type != ListType {
+		return 0, core.ErrWrongType
+	}
+
+	if old != nil {
+		for _, v := range val {
+			old.List.LPush(v)
+		}
+		return old.List.Count, nil
+	}
+
+	e := &Entity{
+		Type:      ListType,
+		Data:      nil,
+		List:      NewList(),
+		ExpiredAt: 0,
+	}
+
+	for _, v := range val {
+		e.List.LPush(v)
+	}
+	s.Map[key] = e
+
+	return e.List.Count, nil
 }
 
-func NewChunk() *Chunk {
-	d := make([][]byte, 0, ChunkLimit)
-	return &Chunk{
-		Left:  nil,
-		Right: nil,
-		Data:  d,
+func (s *Store) LRange(key string, start, stop int) ([][]byte, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+
+	val := s.lookup(key)
+	if val == nil {
+		return [][]byte{}, nil
 	}
+
+	if val.Type != ListType {
+		return nil, core.ErrWrongType
+	}
+
+	return val.List.LRange(start, stop), nil
 }
 
-func NewList() *List {
-	c := NewChunk()
-	return &List{Left: c, Right: c}
-}
+func (s *Store) LLen(key string) (int, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
 
-func (l *List) RPush(val []byte) {
-	if len(l.Right.Data) >= ChunkLimit {
-		nc := NewChunk()
-		l.Right.Right = nc
-		nc.Left = l.Right
-		l.Right = nc
+	val := s.lookup(key)
+	if val == nil {
+		return 0, nil
 	}
 
-	l.Right.Data = append(l.Right.Data, val)
-	l.Count += 1
-}
-
-func (l *List) LPush(val []byte) {
-	if len(l.Left.Data) >= ChunkLimit {
-		nc := NewChunk()
-		l.Left.Left = nc
-		nc.Right = l.Left
-		l.Left = nc
+	if val.Type != ListType {
+		return 0, core.ErrWrongType
 	}
 
-	l.Left.Data = append([][]byte{val}, l.Left.Data...)
-	l.Count += 1
-}
-
-func (l *List) LRange(start, stop int) [][]byte {
-	if start < 0 {
-		start += l.Count
-	}
-	if stop < 0 {
-		stop += l.Count
-	}
-
-	start = max(0, start)
-	stop = min(stop, l.Count-1)
-
-	if start > stop {
-		return [][]byte{}
-	}
-
-	cur := l.Left
-	offset := start
-	for offset >= len(cur.Data) {
-		offset -= len(cur.Data)
-		cur = cur.Right
-	}
-
-	need := stop - start + 1
-	buf := make([][]byte, 0, need)
-
-	for len(cur.Data)-offset < need {
-		buf = append(buf, cur.Data[offset:]...)
-		need -= len(cur.Data[offset:])
-		cur = cur.Right
-		offset = 0
-	}
-
-	if need > 0 {
-		buf = append(buf, cur.Data[offset:need+offset]...)
-	}
-
-	return buf
+	return val.List.Count, nil
 }
