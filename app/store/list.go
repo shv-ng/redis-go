@@ -95,3 +95,19 @@ func (s *Store) LLen(key string) (int, error) {
 
 	return val.List.Count, nil
 }
+
+func (s *Store) LPop(key string) ([]byte, error) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+
+	val := s.lookup(key)
+	if val == nil {
+		return nil, nil
+	}
+
+	if val.Type != ListType {
+		return nil, core.ErrWrongType
+	}
+
+	return val.List.LPop(), nil
+}

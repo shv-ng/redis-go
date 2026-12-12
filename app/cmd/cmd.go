@@ -59,6 +59,11 @@ var (
 			ArgC: 2,
 			Func: LLen,
 		},
+		"LPOP":{
+			Name: "LPOP",
+			ArgC: 2,
+			Func: LPop,
+		},
 	}
 )
 

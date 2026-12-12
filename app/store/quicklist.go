@@ -9,17 +9,17 @@ type List struct {
 }
 
 type Chunk struct {
-	Left  *Chunk
-	Right *Chunk
-	Data  [][]byte
+	Prev *Chunk
+	Next *Chunk
+	Data [][]byte
 }
 
 func NewChunk() *Chunk {
 	d := make([][]byte, 0, ChunkLimit)
 	return &Chunk{
-		Left:  nil,
-		Right: nil,
-		Data:  d,
+		Prev: nil,
+		Next: nil,
+		Data: d,
 	}
 }
 
@@ -31,8 +31,8 @@ func NewList() *List {
 func (l *List) RPush(val []byte) {
 	if len(l.Right.Data) >= ChunkLimit {
 		nc := NewChunk()
-		l.Right.Right = nc
-		nc.Left = l.Right
+		l.Right.Next = nc
+		nc.Prev = l.Right
 		l.Right = nc
 	}
 
@@ -43,8 +43,8 @@ func (l *List) RPush(val []byte) {
 func (l *List) LPush(val []byte) {
 	if len(l.Left.Data) >= ChunkLimit {
 		nc := NewChunk()
-		l.Left.Left = nc
-		nc.Right = l.Left
+		l.Left.Prev = nc
+		nc.Next = l.Left
 		l.Left = nc
 	}
 
@@ -71,7 +71,7 @@ func (l *List) LRange(start, stop int) [][]byte {
 	offset := start
 	for offset >= len(cur.Data) {
 		offset -= len(cur.Data)
-		cur = cur.Right
+		cur = cur.Next
 	}
 
 	need := stop - start + 1
@@ -80,7 +80,7 @@ func (l *List) LRange(start, stop int) [][]byte {
 	for len(cur.Data)-offset < need {
 		buf = append(buf, cur.Data[offset:]...)
 		need -= len(cur.Data[offset:])
-		cur = cur.Right
+		cur = cur.Next
 		offset = 0
 	}
 
@@ -89,4 +89,26 @@ func (l *List) LRange(start, stop int) [][]byte {
 	}
 
 	return buf
+}
+
+func (l *List) LPop() []byte {
+	if l.Count == 0 {
+		return nil
+	}
+
+	l.Count -= 1
+	b := l.Left.Data[0]
+
+	if len(l.Left.Data) > 1 {
+		l.Left.Data = l.Left.Data[1:]
+		return b
+	}
+
+	if l.Left.Next != nil {
+		t := l.Left.Next
+		t.Prev = nil
+		l.Left = t
+	}
+
+	return b
 }

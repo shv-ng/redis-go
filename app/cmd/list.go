@@ -68,3 +68,15 @@ func LLen(st *store.Store, args ...resp.Value) []byte {
 
 	return resp.ToInt(n)
 }
+
+func LPop(st *store.Store, args ...resp.Value) []byte {
+	key := string(args[0].Str)
+	b, err := st.LPop(key)
+	if err != nil {
+		return resp.ToError(err)
+	}
+	if b == nil {
+		return resp.NullBulkString()
+	}
+	return resp.ToBulkString(b)
+}
