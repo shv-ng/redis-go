@@ -107,3 +107,27 @@ func TestEncodeToError(t *testing.T) {
 		})
 	}
 }
+
+func TestToInt(t *testing.T) {
+	tests := []struct {
+		name string // description of this test case
+		// Named input parameters for target function.
+		n    int
+		want []byte
+	}{
+		{
+			"neg",
+			-1,
+			[]byte(":-1\r\n"),
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := encode.ToInt(tt.n)
+			// TODO: update the condition below to compare got with tt.want.
+			if !assert.Equal(t, tt.want, got) {
+				t.Errorf("ToInt() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

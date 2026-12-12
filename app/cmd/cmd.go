@@ -37,6 +37,11 @@ var (
 			ArgC: -3,
 			Func: Set,
 		},
+		"RPUSH": {
+			Name: "RPUSH",
+			ArgC: 3,
+			Func: RPush,
+		},
 	}
 )
 

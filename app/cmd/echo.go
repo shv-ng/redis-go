@@ -8,8 +8,8 @@ import (
 	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
-func Echo(_ *store.Store, vals ...parser.Value) []byte {
-	v := vals[0]
+func Echo(_ *store.Store, args ...parser.Value) []byte {
+	v := args[0]
 	if v.Kind == parser.StrKind {
 		return encode.ToBulkString(v.Str)
 	}

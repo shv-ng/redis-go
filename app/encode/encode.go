@@ -59,6 +59,12 @@ func ToArray(b [][]byte) []byte {
 	return buf
 }
 
+// -1 -> :-1\r\n
+func ToInt(n int) []byte {
+	s := strconv.Itoa(n)
+	return []byte(":" + s + "\r\n")
+}
+
 func ToError(s string, errType ErrorType) []byte {
 	e := "-"
 	switch errType {
