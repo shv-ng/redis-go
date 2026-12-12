@@ -7,14 +7,19 @@ import (
 )
 
 func RPush(st *store.Store, args ...parser.Value) []byte {
-
 	key := string(args[0].Str) // def be string
-	data := args[1].Str
 
-	n, err := st.RPush(key, data)
-	if err != nil {
-		return encode.ToError(err.Error(), encode.WrongType)
+	l := 0
+	for i := range len(args) - 1 {
+		data := args[i+1].Str
+
+		n, err := st.RPush(key, data)
+		if err != nil {
+			return encode.ToError(err.Error(), encode.WrongType)
+		}
+
+		l = n
 	}
 
-	return encode.ToInt(n)
+	return encode.ToInt(l)
 }
