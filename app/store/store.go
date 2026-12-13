@@ -8,11 +8,12 @@ import (
 	"github.com/codecrafters-io/redis-starter-go/app/core"
 )
 
-type Type int
+type Type string
 
 const (
-	StrType  Type = iota
-	ListType Type = iota
+	StrType  Type = "string"
+	ListType Type = "list"
+	NoneType Type = "none"
 )
 
 type Entity struct {
@@ -41,6 +42,13 @@ func New() *Store {
 		Map:     map[string]*Entity{},
 		Waiters: map[string][]chan Result{},
 	}
+}
+func (s *Store) Type(key string) string {
+	val := s.lookup(key)
+	if val == nil {
+		return string(NoneType)
+	}
+	return string(val.Type)
 }
 
 func (s *Store) lookup(key string) *Entity {

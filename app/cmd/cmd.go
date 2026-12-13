@@ -69,6 +69,11 @@ var (
 			ArgC: -3,
 			Func: BLPop,
 		},
+		"TYPE": {
+			Name: "TYPE",
+			ArgC: 2,
+			Func: Type,
+		},
 	}
 )
 

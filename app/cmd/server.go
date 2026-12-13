@@ -21,3 +21,10 @@ func Echo(_ *store.Store, args ...resp.Value) []byte {
 	}
 	return resp.NullBulkString()
 }
+
+func Type(st *store.Store, args ...resp.Value) []byte {
+	key := string(args[0].Str) // def be string
+
+	ty := []byte(st.Type(key))
+	return resp.ToSimpleString(ty)
+}
