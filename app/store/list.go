@@ -1,6 +1,10 @@
 package store
 
-import "github.com/codecrafters-io/redis-starter-go/app/core"
+import (
+	"context"
+
+	"github.com/codecrafters-io/redis-starter-go/app/core"
+)
 
 func (s *Store) RPush(key string, val ...[]byte) (int, error) {
 	s.Mu.Lock()
@@ -15,6 +19,7 @@ func (s *Store) RPush(key string, val ...[]byte) (int, error) {
 		for _, v := range val {
 			old.List.RPush(v)
 		}
+		s.serveWaiter(key)
 		return old.List.Count, nil
 	}
 
@@ -30,6 +35,7 @@ func (s *Store) RPush(key string, val ...[]byte) (int, error) {
 	}
 	s.Map[key] = e
 
+	s.serveWaiter(key)
 	return e.List.Count, nil
 }
 
@@ -46,21 +52,18 @@ func (s *Store) LPush(key string, val ...[]byte) (int, error) {
 		for _, v := range val {
 			old.List.LPush(v)
 		}
+		s.serveWaiter(key)
 		return old.List.Count, nil
 	}
 
-	e := &Entity{
-		Type:      ListType,
-		Data:      nil,
-		List:      NewList(),
-		ExpiredAt: 0,
-	}
+	e := &Entity{Type: ListType, Data: nil, List: NewList(), ExpiredAt: 0}
 
 	for _, v := range val {
 		e.List.LPush(v)
 	}
 	s.Map[key] = e
 
+	s.serveWaiter(key)
 	return e.List.Count, nil
 }
 
@@ -115,4 +118,49 @@ func (s *Store) LPop(key string, n int) ([][]byte, error) {
 	}
 
 	return b, nil
+}
+
+func (s *Store) BLPop(ctx context.Context, keys ...string) Result {
+	s.Mu.Lock()
+
+	for _, k := range keys {
+		v := s.lookup(k)
+		if v != nil && v.Type != ListType {
+			s.Mu.Unlock()
+			return Result{Key: k, Data: nil, Err: core.ErrWrongType}
+		}
+
+		if v != nil && v.List.Count > 0 {
+			b := v.List.lpopOne()
+			s.Mu.Unlock()
+			return Result{Key: k, Data: b, Err: nil}
+		}
+	}
+
+	ch := make(chan Result, 1)
+	for _, k := range keys {
+		s.Waiters[k] = append(s.Waiters[k], ch)
+	}
+	s.Mu.Unlock()
+
+	select {
+	case res := <-ch:
+		s.Mu.Lock()
+		s.removeWaiters(keys, ch)
+		s.Mu.Unlock()
+
+		res.Ctx = ctx
+		return res
+
+	case <-ctx.Done():
+		s.Mu.Lock()
+		s.removeWaiters(keys, ch)
+		s.Mu.Unlock()
+
+		return Result{
+			Ctx: ctx,
+			Err: nil,
+		}
+	}
+
 }

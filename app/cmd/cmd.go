@@ -54,15 +54,20 @@ var (
 			ArgC: 4,
 			Func: LRange,
 		},
-		"LLEN":{
+		"LLEN": {
 			Name: "LLEN",
 			ArgC: 2,
 			Func: LLen,
 		},
-		"LPOP":{
+		"LPOP": {
 			Name: "LPOP",
 			ArgC: -2,
 			Func: LPop,
+		},
+		"BLPOP": {
+			Name: "BLPOP",
+			ArgC: -3,
+			Func: BLPop,
 		},
 	}
 )

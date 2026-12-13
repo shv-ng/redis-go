@@ -1,7 +1,9 @@
 package cmd
 
 import (
+	"context"
 	"strconv"
+	"time"
 
 	"github.com/codecrafters-io/redis-starter-go/app/core"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
@@ -94,4 +96,34 @@ func LPop(st *store.Store, args ...resp.Value) []byte {
 		return resp.ToBulkString(b[0])
 	}
 	return resp.ToArray(b)
+}
+
+func BLPop(st *store.Store, args ...resp.Value) []byte {
+	l := len(args)
+	timeout, err := strconv.ParseFloat(string(args[l-1].Str), 64)
+	if err != nil {
+		return resp.ToError(core.ErrSyntaxError)
+	}
+	keys := make([]string, 0, len(args)-1)
+	for _, arg := range args[:len(args)-1] {
+		keys = append(keys, string(arg.Str))
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	if timeout > 0 {
+		dur := time.Duration(timeout * float64(time.Second))
+		ctx, cancel = context.WithTimeout(context.Background(), dur)
+		defer cancel()
+	}
+
+	res := st.BLPop(ctx, keys...)
+	if res.Err != nil {
+		return resp.ToError(res.Err)
+	}
+	if res.Data == nil{
+		return resp.NullBulkString()
+	}
+	return resp.ToBulkString(res.Data)
 }
