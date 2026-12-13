@@ -19,8 +19,9 @@ func (s *Store) RPush(key string, val ...[]byte) (int, error) {
 		for _, v := range val {
 			old.List.RPush(v)
 		}
+		count := old.List.Count
 		s.serveWaiter(key)
-		return old.List.Count, nil
+		return count, nil
 	}
 
 	e := &Entity{
@@ -35,8 +36,9 @@ func (s *Store) RPush(key string, val ...[]byte) (int, error) {
 	}
 	s.Map[key] = e
 
+	count := e.List.Count
 	s.serveWaiter(key)
-	return e.List.Count, nil
+	return count, nil
 }
 
 func (s *Store) LPush(key string, val ...[]byte) (int, error) {
@@ -52,8 +54,9 @@ func (s *Store) LPush(key string, val ...[]byte) (int, error) {
 		for _, v := range val {
 			old.List.LPush(v)
 		}
+		count:=old.List.Count
 		s.serveWaiter(key)
-		return old.List.Count, nil
+		return count, nil
 	}
 
 	e := &Entity{Type: ListType, Data: nil, List: NewList(), ExpiredAt: 0}
@@ -63,8 +66,10 @@ func (s *Store) LPush(key string, val ...[]byte) (int, error) {
 	}
 	s.Map[key] = e
 
+	count := e.List.Count
 	s.serveWaiter(key)
-	return e.List.Count, nil
+
+	return count, nil
 }
 
 func (s *Store) LRange(key string, start, stop int) ([][]byte, error) {
