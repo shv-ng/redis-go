@@ -123,7 +123,7 @@ func BLPop(st *store.Store, args ...resp.Value) []byte {
 		return resp.ToError(res.Err)
 	}
 	if res.Data == nil {
-		return resp.NullBulkString()
+		return resp.NullArray()
 	}
 	return resp.ToArray([][]byte{[]byte(res.Key), res.Data})
 }

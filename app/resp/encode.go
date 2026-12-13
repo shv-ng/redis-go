@@ -72,3 +72,8 @@ func ToError(err error) []byte {
 func NullBulkString() []byte {
 	return []byte("$-1\r\n")
 }
+
+func NullArray() []byte {
+	return []byte("*-1\r\n")
+}
+
