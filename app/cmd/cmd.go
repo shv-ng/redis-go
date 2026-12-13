@@ -74,6 +74,13 @@ var (
 			ArgC: 2,
 			Func: Type,
 		},
+
+		// stream
+		"XADD": {
+			Name: "XADD",
+			ArgC: -5,
+			Func: XAdd,
+		},
 	}
 )
 

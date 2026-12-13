@@ -11,15 +11,17 @@ import (
 type Type string
 
 const (
-	StrType  Type = "string"
-	ListType Type = "list"
-	NoneType Type = "none"
+	StrType    Type = "string"
+	ListType   Type = "list"
+	StreamType Type = "stream"
+	NoneType   Type = "none"
 )
 
 type Entity struct {
 	Type      Type
 	Data      []byte
 	List      *List
+	Stream    []*Stream
 	ExpiredAt int64
 }
 

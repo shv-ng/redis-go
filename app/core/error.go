@@ -12,6 +12,9 @@ var (
 	ErrInvalidTime = errors.New("invalid expire time")
 	ErrSyntaxError = errors.New("syntax error")
 	ErrNonInt      = errors.New("value is not integer or out of range")
+	ErrIdEqSmall   = errors.New("The ID specified is equal or smaller than the target stream top item")
+	ErrIdZeroZero  = errors.New("ID specified must be greater than 0-0")
+	ErrInvalidId   = errors.New("Invalid stream ID specified as stream command argument")
 )
 
 func ErrUnknownCmd(name string) error {

@@ -54,7 +54,7 @@ func (s *Store) LPush(key string, val ...[]byte) (int, error) {
 		for _, v := range val {
 			old.List.LPush(v)
 		}
-		count:=old.List.Count
+		count := old.List.Count
 		s.serveWaiter(key)
 		return count, nil
 	}
