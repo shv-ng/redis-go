@@ -61,7 +61,7 @@ var (
 		},
 		"LPOP":{
 			Name: "LPOP",
-			ArgC: 2,
+			ArgC: -2,
 			Func: LPop,
 		},
 	}

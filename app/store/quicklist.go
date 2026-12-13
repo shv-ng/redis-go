@@ -91,23 +91,28 @@ func (l *List) LRange(start, stop int) [][]byte {
 	return buf
 }
 
-func (l *List) LPop() []byte {
+func (l *List) LPop(n int) [][]byte {
+	n = min(n, l.Count)
+	buf := make([][]byte, 0, n)
+	for range n {
+		buf = append(buf, l.lpopOne())
+	}
+	return buf
+}
+
+func (l *List) lpopOne() []byte {
 	if l.Count == 0 {
 		return nil
 	}
 
-	l.Count -= 1
+	l.Count--
 	b := l.Left.Data[0]
 
-	if len(l.Left.Data) > 1 {
-		l.Left.Data = l.Left.Data[1:]
-		return b
-	}
+	l.Left.Data = l.Left.Data[1:]
 
-	if l.Left.Next != nil {
-		t := l.Left.Next
-		t.Prev = nil
-		l.Left = t
+	if len(l.Left.Data) == 0 && l.Left.Next != nil {
+		l.Left = l.Left.Next
+		l.Left.Prev = nil
 	}
 
 	return b

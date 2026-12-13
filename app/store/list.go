@@ -96,7 +96,7 @@ func (s *Store) LLen(key string) (int, error) {
 	return val.List.Count, nil
 }
 
-func (s *Store) LPop(key string) ([]byte, error) {
+func (s *Store) LPop(key string, n int) ([][]byte, error) {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
 
@@ -109,5 +109,10 @@ func (s *Store) LPop(key string) ([]byte, error) {
 		return nil, core.ErrWrongType
 	}
 
-	return val.List.LPop(), nil
+	b := val.List.LPop(n)
+	if val.List.Count == 0 {
+		delete(s.Map, key)
+	}
+
+	return b, nil
 }

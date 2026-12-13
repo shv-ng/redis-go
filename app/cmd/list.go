@@ -70,13 +70,28 @@ func LLen(st *store.Store, args ...resp.Value) []byte {
 }
 
 func LPop(st *store.Store, args ...resp.Value) []byte {
+	var err error
+
 	key := string(args[0].Str)
-	b, err := st.LPop(key)
+
+	n := 1
+	if len(args) > 1 {
+		n, err = strconv.Atoi(string(args[1].Str))
+		if err != nil {
+			return resp.ToError(core.ErrSyntaxError)
+		}
+	}
+
+	b, err := st.LPop(key, n)
 	if err != nil {
 		return resp.ToError(err)
 	}
 	if b == nil {
 		return resp.NullBulkString()
 	}
-	return resp.ToBulkString(b)
+
+	if len(b) == 1 {
+		return resp.ToBulkString(b[0])
+	}
+	return resp.ToArray(b)
 }
