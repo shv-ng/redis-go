@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/app/core"
 )
@@ -64,7 +65,10 @@ func ToInt(n int) []byte {
 
 func ToError(err error, name ...any) []byte {
 
-	msg := fmt.Sprintf(err.Error(), name...)
+	msg := err.Error()
+	if strings.Contains(msg, "%") {
+		msg = fmt.Sprintf(msg, name...)
+	}
 
 	if errors.Is(err, core.ErrWrongType) {
 		return fmt.Appendf(nil, "-WRONGTYPE %s\r\n", msg)
