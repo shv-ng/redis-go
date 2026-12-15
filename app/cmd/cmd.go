@@ -77,11 +77,11 @@ var (
 			Func: Type,
 		},
 
-		// stream
-		"XADD": {
-			Name: "XADD",
-			ArgC: -5,
-			Func: XAdd,
+		// transactions
+		"INCR": {
+			Name: "INCR",
+			ArgC: 2,
+			Func: Incr,
 		},
 	}
 )
