@@ -38,13 +38,17 @@ func (s *Store) XAdd(streamKey string, id []byte, keys []string, values [][]byte
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
 
+	_, _, err := getId(id, 0, 0)
+	if err != nil {
+		return nil, err
+	}
+
 	val := s.lookup(streamKey)
 	if val != nil && val.Type != StreamType {
 		return nil, core.ErrWrongType
 	}
 
 	var st *Stream
-	var err error
 
 	if val == nil {
 		val = &Entity{
@@ -79,8 +83,8 @@ func (s *Store) XAdd(streamKey string, id []byte, keys []string, values [][]byte
 }
 
 func getId(id []byte, prevTs, prevSeq int64) (int64, int64, error) {
-	ts := time.Now().UnixMilli()
 	if bytes.Equal(id, []byte("*")) {
+		ts := time.Now().UnixMilli()
 		if prevTs > ts {
 			return 0, 0, core.ErrInvalidId
 		}
@@ -118,6 +122,10 @@ func getId(id []byte, prevTs, prevSeq int64) (int64, int64, error) {
 	sq, err := strconv.Atoi(string(data[1]))
 	if err != nil {
 		return 0, 0, core.ErrInvalidId
+	}
+
+	if t == 0 && sq == 0 {
+		return 0, 0, core.ErrIdZeroZero
 	}
 
 	if t < int(prevTs) {
