@@ -62,11 +62,14 @@ func ToInt(n int) []byte {
 	return []byte(":" + s + "\r\n")
 }
 
-func ToError(err error) []byte {
+func ToError(err error, name ...any) []byte {
+
+	msg := fmt.Sprintf(err.Error(), name...)
+
 	if errors.Is(err, core.ErrWrongType) {
-		return fmt.Appendf(nil, "-WRONGTYPE %s\r\n", err.Error())
+		return fmt.Appendf(nil, "-WRONGTYPE %s\r\n", msg)
 	}
-	return fmt.Appendf(nil, "-ERR %s\r\n", err.Error())
+	return fmt.Appendf(nil, "-ERR %s\r\n", msg)
 }
 
 func NullBulkString() []byte {
@@ -76,4 +79,3 @@ func NullBulkString() []byte {
 func NullArray() []byte {
 	return []byte("*-1\r\n")
 }
-

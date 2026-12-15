@@ -8,10 +8,12 @@ import (
 	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
+type HandleFunc func(*store.Store, ...resp.Value) ([]byte, error)
+
 type Command struct {
 	Name string
 	ArgC int
-	Func func(*store.Store, ...resp.Value) []byte
+	Func HandleFunc
 }
 
 var (
@@ -101,18 +103,26 @@ func Dispatch(v resp.Value, st *store.Store) []byte {
 
 		cmd, ok := commands[name]
 		if !ok {
-			return resp.ToError(core.ErrUnknownCmd(rawName))
+			return resp.ToError(core.ErrUnknownCmd, rawName)
 		}
 
 		if (cmd.ArgC > 0 && cmd.ArgC != l) || (cmd.ArgC < 0 && -l > cmd.ArgC) {
-			return resp.ToError(core.ErrWrongArgC)
+			return resp.ToError(core.ErrWrongArgC, cmd.Name)
 		}
 
 		if l == 1 {
-			return cmd.Func(st)
+			data, err := cmd.Func(st)
+			if err != nil {
+				return resp.ToError(err, cmd.Name)
+			}
+			return data
 		}
 
-		return cmd.Func(st, v.Array[1:]...)
+		data, err := cmd.Func(st, v.Array[1:]...)
+		if err != nil {
+			return resp.ToError(err, cmd.Name)
+		}
+		return data
 	}
 
 	return resp.ToError(core.ErrProtocol)

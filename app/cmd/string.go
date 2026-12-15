@@ -10,61 +10,58 @@ import (
 	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
-
-func Get(st *store.Store, args ...resp.Value) []byte {
+func Get(st *store.Store, args ...resp.Value) ([]byte, error) {
 	key := string(args[0].Str) // def be string
 
 	val, err := st.Get(key)
 	if err != nil {
-		return resp.ToError(err)
+		return nil, err
 	}
 
 	if val == nil {
-		return resp.NullBulkString()
+		return resp.NullBulkString(), nil
 	}
 
-	return resp.ToBulkString(val)
+	return resp.ToBulkString(val), nil
 }
-
-
 
 type setOpts struct {
 	Ex int
 	Px int
 }
 
-func Set(st *store.Store, args ...resp.Value) []byte {
+func Set(st *store.Store, args ...resp.Value) ([]byte, error) {
 	ok := resp.ToSimpleString([]byte("OK"))
 
 	key := string(args[0].Str) // def be string
 
 	if args[1].Kind != resp.StrKind {
-		return resp.ToError(core.ErrProtocol)
+		return nil, core.ErrProtocol
 	}
 
 	value := args[1].Str
 
 	if len(args) == 2 {
 		st.Set(key, value, 0)
-		return ok
+		return ok, nil
 	}
 
 	ops, err := makeOpt(args[2:])
 	if err != nil {
-		return resp.ToError(err)
+		return nil, err
 	}
 
 	if ops.Ex > 0 {
 		st.Set(key, value, time.Duration(ops.Ex)*time.Second)
-		return ok
+		return ok, nil
 	}
 	if ops.Px > 0 {
 		st.Set(key, value, time.Duration(ops.Px)*time.Millisecond)
-		return ok
+		return ok, nil
 	}
 
 	st.Set(key, value, 0)
-	return ok
+	return ok, nil
 }
 
 func extTime(t []byte) (int, error) {

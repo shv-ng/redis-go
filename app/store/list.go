@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/codecrafters-io/redis-starter-go/app/core"
 )
@@ -72,9 +73,20 @@ func (s *Store) LPush(key string, val ...[]byte) (int, error) {
 	return count, nil
 }
 
-func (s *Store) LRange(key string, start, stop int) ([][]byte, error) {
+func (s *Store) LRange(key string, st, end []byte) ([][]byte, error) {
 	s.Mu.Lock()
 	defer s.Mu.Unlock()
+
+	start, err := strconv.Atoi(string(st))
+	if err != nil {
+		return nil, core.ErrNonInt
+	}
+
+	stop, err := strconv.Atoi(string(end))
+	if err != nil {
+		return nil, core.ErrNonInt
+	}
+
 
 	val := s.lookup(key)
 	if val == nil {
