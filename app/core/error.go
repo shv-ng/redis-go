@@ -10,7 +10,7 @@ var (
 	ErrWrongType   = errors.New("wrong operation against a key holding different kind")
 	ErrInvalidTime = errors.New("invalid expire time")
 	ErrSyntaxError = errors.New("syntax error")
-	ErrNonInt      = errors.New("value is not integer or out of range")
+	ErrNonInt      = errors.New("value is not an integer or out of range")
 
 	// name
 	ErrUnknownCmd = errors.New("unknown command '%s'")
