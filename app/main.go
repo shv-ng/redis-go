@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"github.com/codecrafters-io/redis-starter-go/app/cmd"
+	"github.com/codecrafters-io/redis-starter-go/app/core"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
 	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
@@ -42,6 +43,8 @@ func handler(conn net.Conn, st *store.Store) {
 	r := bufio.NewReader(conn)
 	w := bufio.NewWriter(conn)
 
+	c := core.New(st)
+
 	for {
 		v, err := resp.ParseValue(r)
 
@@ -53,8 +56,7 @@ func handler(conn net.Conn, st *store.Store) {
 			response(w, resp.ToError(err))
 			return
 		}
-
-		response(w, cmd.Dispatch(v, st))
+		response(w, cmd.Dispatch(c, v))
 	}
 }
 

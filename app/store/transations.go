@@ -3,7 +3,7 @@ package store
 import (
 	"strconv"
 
-	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/errs"
 )
 
 func (s *Store) Incr(key string) (int, error) {
@@ -12,7 +12,7 @@ func (s *Store) Incr(key string) (int, error) {
 
 	val := s.lookup(key)
 	if val != nil && val.Type != StrType {
-		return 0, core.ErrWrongType
+		return 0, errs.ErrWrongType
 	}
 
 	if val == nil {
@@ -27,7 +27,7 @@ func (s *Store) Incr(key string) (int, error) {
 
 	n, err := strconv.Atoi(string(val.Data))
 	if err != nil {
-		return 0, core.ErrNonInt
+		return 0, errs.ErrNonInt
 	}
 
 	val.Data = []byte(strconv.Itoa(n + 1))

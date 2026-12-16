@@ -5,15 +5,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/errs"
 )
 
 type Type string
 
 const (
-	StrType    Type = "string"
-	ListType   Type = "list"
-	NoneType   Type = "none"
+	StrType  Type = "string"
+	ListType Type = "list"
+	NoneType Type = "none"
 )
 
 type Entity struct {
@@ -34,6 +34,7 @@ type Store struct {
 	Mu      sync.Mutex
 	Map     map[string]*Entity
 	Waiters map[string][]chan Result
+	Queue   map[string]any
 }
 
 func New() *Store {
@@ -71,7 +72,7 @@ func (s *Store) lookup(key string) *Entity {
 func (s *Store) serveWaiter(key string) error {
 	val := s.lookup(key)
 	if val != nil && val.Type != ListType {
-		return core.ErrWrongType
+		return errs.ErrWrongType
 	}
 
 	for len(s.Waiters[key]) > 0 && val.List.Count > 0 {

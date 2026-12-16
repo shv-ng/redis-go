@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/errs"
 )
 
 func (s *Store) RPush(key string, val ...[]byte) (int, error) {
@@ -13,7 +13,7 @@ func (s *Store) RPush(key string, val ...[]byte) (int, error) {
 
 	old := s.lookup(key)
 	if old != nil && old.Type != ListType {
-		return 0, core.ErrWrongType
+		return 0, errs.ErrWrongType
 	}
 
 	if old != nil {
@@ -48,7 +48,7 @@ func (s *Store) LPush(key string, val ...[]byte) (int, error) {
 
 	old := s.lookup(key)
 	if old != nil && old.Type != ListType {
-		return 0, core.ErrWrongType
+		return 0, errs.ErrWrongType
 	}
 
 	if old != nil {
@@ -79,12 +79,12 @@ func (s *Store) LRange(key string, st, end []byte) ([][]byte, error) {
 
 	start, err := strconv.Atoi(string(st))
 	if err != nil {
-		return nil, core.ErrNonInt
+		return nil, errs.ErrNonInt
 	}
 
 	stop, err := strconv.Atoi(string(end))
 	if err != nil {
-		return nil, core.ErrNonInt
+		return nil, errs.ErrNonInt
 	}
 
 
@@ -94,7 +94,7 @@ func (s *Store) LRange(key string, st, end []byte) ([][]byte, error) {
 	}
 
 	if val.Type != ListType {
-		return nil, core.ErrWrongType
+		return nil, errs.ErrWrongType
 	}
 
 	return val.List.LRange(start, stop), nil
@@ -110,7 +110,7 @@ func (s *Store) LLen(key string) (int, error) {
 	}
 
 	if val.Type != ListType {
-		return 0, core.ErrWrongType
+		return 0, errs.ErrWrongType
 	}
 
 	return val.List.Count, nil
@@ -126,7 +126,7 @@ func (s *Store) LPop(key string, n int) ([][]byte, error) {
 	}
 
 	if val.Type != ListType {
-		return nil, core.ErrWrongType
+		return nil, errs.ErrWrongType
 	}
 
 	b := val.List.LPop(n)
@@ -144,7 +144,7 @@ func (s *Store) BLPop(ctx context.Context, keys ...string) Result {
 		v := s.lookup(k)
 		if v != nil && v.Type != ListType {
 			s.Mu.Unlock()
-			return Result{Key: k, Data: nil, Err: core.ErrWrongType}
+			return Result{Key: k, Data: nil, Err: errs.ErrWrongType}
 		}
 
 		if v != nil && v.List.Count > 0 {

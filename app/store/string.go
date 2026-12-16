@@ -3,7 +3,7 @@ package store
 import (
 	"time"
 
-	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/errs"
 )
 
 func (s *Store) Get(key string) ([]byte, error) {
@@ -16,7 +16,7 @@ func (s *Store) Get(key string) ([]byte, error) {
 	}
 
 	if val.Type != StrType {
-		return nil, core.ErrWrongType
+		return nil, errs.ErrWrongType
 	}
 
 	return val.Data, nil

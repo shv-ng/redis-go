@@ -4,11 +4,11 @@ import (
 	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/errs"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
-	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
-type HandleFunc func(*store.Store, ...resp.Value) ([]byte, error)
+type HandleFunc func(*core.AppCtx, ...resp.Value) ([]byte, error)
 
 type Command struct {
 	Name string
@@ -16,8 +16,8 @@ type Command struct {
 	Func HandleFunc
 }
 
-var (
-	commands = map[string]Command{
+func getCmds() map[string]Command {
+	return map[string]Command{
 		// server
 		"PING": {
 			Name: "PING",
@@ -83,11 +83,24 @@ var (
 			ArgC: 2,
 			Func: Incr,
 		},
+		"MULTI": {
+			Name: "MULTI",
+			ArgC: 1,
+			Func: Multi,
+		},
+		"EXEC": {
+			Name: "EXEC",
+			ArgC: 1,
+			Func: Exec,
+		},
 	}
-)
+}
 
-func Dispatch(v resp.Value, st *store.Store) []byte {
+func Dispatch(c *core.AppCtx, v resp.Value) []byte {
+	var commands map[string]Command = getCmds()
+
 	switch v.Kind {
+
 	case resp.ArrayKind:
 		l := len(v.Array)
 		if l == 0 {
@@ -95,7 +108,11 @@ func Dispatch(v resp.Value, st *store.Store) []byte {
 		}
 
 		if v.Array[0].Kind != resp.StrKind {
-			return resp.ToError(core.ErrProtocol)
+			if c.Queuing {
+				c.GotErr = true
+			}
+
+			return resp.ToError(errs.ErrProtocol)
 		}
 
 		rawName := string(v.Array[0].Str)
@@ -103,27 +120,38 @@ func Dispatch(v resp.Value, st *store.Store) []byte {
 
 		cmd, ok := commands[name]
 		if !ok {
-			return resp.ToError(core.ErrUnknownCmd, rawName)
+			if c.Queuing {
+				c.GotErr = true
+			}
+			return resp.ToError(errs.ErrUnknownCmd, rawName)
 		}
 
 		if (cmd.ArgC > 0 && cmd.ArgC != l) || (cmd.ArgC < 0 && -l > cmd.ArgC) {
-			return resp.ToError(core.ErrWrongArgC, cmd.Name)
+			if c.Queuing {
+				c.GotErr = true
+			}
+			return resp.ToError(errs.ErrWrongArgC, cmd.Name)
+		}
+
+		if c.Queuing && name != "EXEC" && name != "MULTI" {
+			c.Queue = append(c.Queue, v)
+			return resp.ToSimpleString([]byte("QUEUED"))
 		}
 
 		if l == 1 {
-			data, err := cmd.Func(st)
+			data, err := cmd.Func(c)
 			if err != nil {
 				return resp.ToError(err, cmd.Name)
 			}
 			return data
 		}
 
-		data, err := cmd.Func(st, v.Array[1:]...)
+		data, err := cmd.Func(c, v.Array[1:]...)
 		if err != nil {
 			return resp.ToError(err, cmd.Name)
 		}
 		return data
 	}
 
-	return resp.ToError(core.ErrProtocol)
+	return resp.ToError(errs.ErrProtocol)
 }

@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/errs"
 )
 
 // OK -> +OK\r\n
@@ -57,6 +57,23 @@ func ToArray(b [][]byte) []byte {
 	return buf
 }
 
+// array of array -> encoded arrar
+func ToArrayRaw(b [][]byte) []byte {
+	count := len(b)
+
+	var buf []byte
+	buf = append(buf, '*')
+
+	buf = append(buf, []byte(strconv.Itoa(count))...)
+	buf = append(buf, '\r', '\n')
+
+	for i := range count {
+		buf = append(buf, b[i]...)
+	}
+
+	return buf
+}
+
 // -1 -> :-1\r\n
 func ToInt(n int) []byte {
 	s := strconv.Itoa(n)
@@ -70,8 +87,11 @@ func ToError(err error, name ...any) []byte {
 		msg = fmt.Sprintf(msg, name...)
 	}
 
-	if errors.Is(err, core.ErrWrongType) {
+	if errors.Is(err, errs.ErrWrongType) {
 		return fmt.Appendf(nil, "-WRONGTYPE %s\r\n", msg)
+	}
+	if errors.Is(err, errs.ErrExecAbort) {
+		return fmt.Appendf(nil, "-EXECABORT %s\r\n", msg)
 	}
 	return fmt.Appendf(nil, "-ERR %s\r\n", msg)
 }

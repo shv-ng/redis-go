@@ -6,21 +6,21 @@ import (
 	"time"
 
 	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/errs"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
-	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
-func LRange(st *store.Store, args ...resp.Value) ([]byte, error) {
+func LRange(c *core.AppCtx, args ...resp.Value) ([]byte, error) {
 	key := string(args[0].Str) // def be string
 
-	b, err := st.LRange(key, args[1].Str, args[2].Str)
+	b, err := c.Store.LRange(key, args[1].Str, args[2].Str)
 	if err != nil {
 		return nil, err
 	}
 	return resp.ToArray(b), nil
 }
 
-func RPush(st *store.Store, args ...resp.Value) ([]byte, error) {
+func RPush(c *core.AppCtx, args ...resp.Value) ([]byte, error) {
 	key := string(args[0].Str) // def be string
 
 	buf := make([][]byte, 0, len(args)-1)
@@ -28,7 +28,7 @@ func RPush(st *store.Store, args ...resp.Value) ([]byte, error) {
 		buf = append(buf, args[i+1].Str)
 
 	}
-	n, err := st.RPush(key, buf...)
+	n, err := c.Store.RPush(key, buf...)
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +36,7 @@ func RPush(st *store.Store, args ...resp.Value) ([]byte, error) {
 	return resp.ToInt(n), nil
 }
 
-func LPush(st *store.Store, args ...resp.Value) ([]byte, error) {
+func LPush(c *core.AppCtx, args ...resp.Value) ([]byte, error) {
 	key := string(args[0].Str) // def be string
 
 	buf := make([][]byte, 0, len(args)-1)
@@ -44,7 +44,7 @@ func LPush(st *store.Store, args ...resp.Value) ([]byte, error) {
 		buf = append(buf, args[i+1].Str)
 
 	}
-	n, err := st.LPush(key, buf...)
+	n, err := c.Store.LPush(key, buf...)
 	if err != nil {
 		return nil, err
 	}
@@ -52,9 +52,10 @@ func LPush(st *store.Store, args ...resp.Value) ([]byte, error) {
 	return resp.ToInt(n), nil
 }
 
-func LLen(st *store.Store, args ...resp.Value) ([]byte, error) {
+func LLen(c *core.AppCtx, args ...resp.Value) ([]byte, error) {
+
 	key := string(args[0].Str)
-	n, err := st.LLen(key)
+	n, err := c.Store.LLen(key)
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +63,8 @@ func LLen(st *store.Store, args ...resp.Value) ([]byte, error) {
 	return resp.ToInt(n), nil
 }
 
-func LPop(st *store.Store, args ...resp.Value) ([]byte, error) {
+func LPop(c *core.AppCtx, args ...resp.Value) ([]byte, error) {
+	st := c.Store
 	var err error
 
 	key := string(args[0].Str)
@@ -71,7 +73,7 @@ func LPop(st *store.Store, args ...resp.Value) ([]byte, error) {
 	if len(args) > 1 {
 		n, err = strconv.Atoi(string(args[1].Str))
 		if err != nil {
-			return nil, core.ErrSyntaxError
+			return nil, errs.ErrSyntaxError
 		}
 	}
 
@@ -89,7 +91,7 @@ func LPop(st *store.Store, args ...resp.Value) ([]byte, error) {
 	return resp.ToArray(b), nil
 }
 
-func BLPop(st *store.Store, args ...resp.Value) ([]byte, error) {
+func BLPop(c *core.AppCtx, args ...resp.Value) ([]byte, error) {
 	l := len(args)
 	timeout, err := strconv.ParseFloat(string(args[l-1].Str), 64)
 	if err != nil {
@@ -109,7 +111,7 @@ func BLPop(st *store.Store, args ...resp.Value) ([]byte, error) {
 		defer cancel()
 	}
 
-	res := st.BLPop(ctx, keys...)
+	res := c.Store.BLPop(ctx, keys...)
 	if res.Err != nil {
 		return nil, res.Err
 	}

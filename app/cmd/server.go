@@ -3,15 +3,15 @@ package cmd
 import (
 	"strconv"
 
+	"github.com/codecrafters-io/redis-starter-go/app/core"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
-	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
-func Ping(_ *store.Store, _ ...resp.Value) ([]byte, error) {
+func Ping(_ *core.AppCtx, _ ...resp.Value) ([]byte, error) {
 	return resp.ToSimpleString([]byte("PONG")), nil
 }
 
-func Echo(_ *store.Store, args ...resp.Value) ([]byte, error) {
+func Echo(_ *core.AppCtx, args ...resp.Value) ([]byte, error) {
 	v := args[0]
 	if v.Kind == resp.StrKind {
 		return resp.ToBulkString(v.Str), nil
@@ -22,9 +22,9 @@ func Echo(_ *store.Store, args ...resp.Value) ([]byte, error) {
 	return resp.NullBulkString(), nil
 }
 
-func Type(st *store.Store, args ...resp.Value) ([]byte, error) {
+func Type(c *core.AppCtx, args ...resp.Value) ([]byte, error) {
 	key := string(args[0].Str) // def be string
 
-	ty := []byte(st.Type(key))
+	ty := []byte(c.Store.Type(key))
 	return resp.ToSimpleString(ty), nil
 }

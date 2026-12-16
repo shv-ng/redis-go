@@ -6,14 +6,14 @@ import (
 	"time"
 
 	"github.com/codecrafters-io/redis-starter-go/app/core"
+	"github.com/codecrafters-io/redis-starter-go/app/errs"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
-	"github.com/codecrafters-io/redis-starter-go/app/store"
 )
 
-func Get(st *store.Store, args ...resp.Value) ([]byte, error) {
+func Get(c *core.AppCtx, args ...resp.Value) ([]byte, error) {
 	key := string(args[0].Str) // def be string
 
-	val, err := st.Get(key)
+	val, err := c.Store.Get(key)
 	if err != nil {
 		return nil, err
 	}
@@ -30,13 +30,14 @@ type setOpts struct {
 	Px int
 }
 
-func Set(st *store.Store, args ...resp.Value) ([]byte, error) {
+func Set(c *core.AppCtx, args ...resp.Value) ([]byte, error) {
+	st := c.Store
 	ok := resp.ToSimpleString([]byte("OK"))
 
 	key := string(args[0].Str) // def be string
 
 	if args[1].Kind != resp.StrKind {
-		return nil, core.ErrProtocol
+		return nil, errs.ErrProtocol
 	}
 
 	value := args[1].Str
@@ -67,7 +68,7 @@ func Set(st *store.Store, args ...resp.Value) ([]byte, error) {
 func extTime(t []byte) (int, error) {
 	tt, err := strconv.Atoi(string(t))
 	if err != nil || tt <= 0 {
-		return 0, core.ErrInvalidTime
+		return 0, errs.ErrInvalidTime
 	}
 
 	return tt, nil
@@ -78,7 +79,7 @@ func makeOpt(args []resp.Value) (setOpts, error) {
 	for i := 0; i < len(args); i++ {
 		// sub command always in string
 		if args[i].Kind != resp.StrKind {
-			return setOpts{}, core.ErrSyntaxError
+			return setOpts{}, errs.ErrSyntaxError
 		}
 
 		s := string(args[i].Str)
@@ -87,7 +88,7 @@ func makeOpt(args []resp.Value) (setOpts, error) {
 		switch s {
 		case "EX":
 			if i+1 >= len(args) || op.Px != 0 {
-				return setOpts{}, core.ErrSyntaxError
+				return setOpts{}, errs.ErrSyntaxError
 			}
 			i++
 			t, err := extTime(args[i].Str)
@@ -98,7 +99,7 @@ func makeOpt(args []resp.Value) (setOpts, error) {
 
 		case "PX":
 			if i+1 >= len(args) || op.Ex != 0 {
-				return setOpts{}, core.ErrSyntaxError
+				return setOpts{}, errs.ErrSyntaxError
 			}
 			i++
 			t, err := extTime(args[i].Str)
@@ -108,7 +109,7 @@ func makeOpt(args []resp.Value) (setOpts, error) {
 			op.Px = t
 
 		default:
-			return setOpts{}, core.ErrSyntaxError
+			return setOpts{}, errs.ErrSyntaxError
 		}
 	}
 	return op, nil
