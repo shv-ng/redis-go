@@ -93,6 +93,11 @@ func getCmds() map[string]Command {
 			ArgC: 1,
 			Func: Exec,
 		},
+		"DISCARD": {
+			Name: "DISCARD",
+			ArgC: 1,
+			Func: Discard,
+		},
 	}
 }
 
@@ -133,7 +138,7 @@ func Dispatch(c *core.AppCtx, v resp.Value) []byte {
 			return resp.ToError(errs.ErrWrongArgC, cmd.Name)
 		}
 
-		if c.Queuing && name != "EXEC" && name != "MULTI" {
+		if c.Queuing && name != "EXEC" && name != "MULTI" && name != "DISCARD" {
 			c.Queue = append(c.Queue, v)
 			return resp.ToSimpleString([]byte("QUEUED"))
 		}

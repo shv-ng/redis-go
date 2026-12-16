@@ -28,7 +28,7 @@ func Multi(c *core.AppCtx, _ ...resp.Value) ([]byte, error) {
 
 func Exec(c *core.AppCtx, _ ...resp.Value) ([]byte, error) {
 	if !c.Queuing {
-		return nil, errs.ErrExecWithoutMulti
+		return nil, errs.ErrWithoutMulti
 	}
 
 	if c.GotErr {
@@ -51,4 +51,16 @@ func Exec(c *core.AppCtx, _ ...resp.Value) ([]byte, error) {
 	clear(c.Queue)
 
 	return resp.ToArrayRaw(res), nil
+}
+
+func Discard(c *core.AppCtx, _ ...resp.Value) ([]byte, error) {
+	if !c.Queuing {
+		return nil, errs.ErrWithoutMulti
+	}
+
+	c.Queuing = false
+	c.GotErr = false
+	clear(c.Queue)
+
+	return resp.ToSimpleString([]byte("OK")), nil
 }
