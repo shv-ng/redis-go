@@ -12,6 +12,8 @@ var (
 	ErrSyntaxError = errors.New("syntax error")
 	ErrNonInt      = errors.New("value is not an integer or out of range")
 	ErrExecAbort   = errors.New("Transaction discarded because of previous errors.")
+	ErrInvalidPort = errors.New("invalid port")
+	ErrInvalidHost = errors.New("invalid host")
 
 	// name
 	ErrUnknownCmd            = errors.New("unknown command '%s'")

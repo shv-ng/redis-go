@@ -103,7 +103,7 @@ func getCmds() map[string]Command {
 			Func:      Discard,
 		},
 		"INFO": {
-			Name:      "DISCARD",
+			Name:      "INFO",
 			ArgC:      -1,
 			Func:      Info,
 		},

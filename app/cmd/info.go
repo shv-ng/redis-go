@@ -1,15 +1,17 @@
 package cmd
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/codecrafters-io/redis-starter-go/app/core"
 	"github.com/codecrafters-io/redis-starter-go/app/resp"
 )
 
-func replication(_ *core.AppCtx) []byte {
+func replication(c *core.AppCtx) []byte {
 	buf := []byte{}
-	data := []string{"# Replication", "role:master"}
+	data := []string{"# Replication"}
+	data = append(data, fmt.Sprintf("role:%s", c.Cfg.Role))
 
 	for _, d := range data {
 		b := []byte(d + "\r\n")

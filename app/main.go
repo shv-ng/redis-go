@@ -16,20 +16,46 @@ import (
 )
 
 func main() {
+	if err := run(); err != nil {
+		fmt.Printf("Failed to start server:", err)
+		os.Exit(1)
+	}
 
-	port := flag.Int("port", 6379, "port to start server")
+}
+func run() error {
+
+	cfg := &core.Cfg{
+		Host:       "0.0.0.0",
+		Port:       "6379",
+		MasterHost: "",
+		MasterPort: "",
+		Role:       core.MasterRole,
+	}
+
+	port := flag.String("port", "6379", "port to start server")
+	replicaof := flag.String("replicaof", "", "set master addr")
+
 	flag.Parse()
 
-	addr := fmt.Sprintf("0.0.0.0:%d", *port)
+	if err := core.ValidatePort(*port); err != nil {
+		return err
+	}
+
+	cfg.Port = *port
+
+	if *replicaof != "" {
+		if err := cfg.SetMaster(*replicaof); err != nil {
+			return err
+		}
+	}
 
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
 	fmt.Println("Logs from your program will appear here!")
 
 	// Uncomment the code below to pass the first stage
-	l, err := net.Listen("tcp", addr)
+	l, err := net.Listen("tcp", cfg.Addr())
 	if err != nil {
-		fmt.Printf("Failed to bind to port %d", *port)
-		os.Exit(1)
+		return err
 	}
 
 	st := store.New()
@@ -40,17 +66,18 @@ func main() {
 			fmt.Println("Error accepting connection: ", err.Error())
 			os.Exit(1)
 		}
-		go handler(conn, st)
+		go handler(conn, st, cfg)
 	}
 
 }
 
-func handler(conn net.Conn, st *store.Store) {
+func handler(conn net.Conn, st *store.Store, cfg *core.Cfg) {
 	defer conn.Close()
+
 	r := bufio.NewReader(conn)
 	w := bufio.NewWriter(conn)
 
-	c := core.New(st)
+	c := core.New(st, cfg)
 
 	for {
 		v, err := resp.ParseValue(r)
