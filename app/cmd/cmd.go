@@ -11,9 +11,10 @@ import (
 type HandleFunc func(*core.AppCtx, ...resp.Value) ([]byte, error)
 
 type Command struct {
-	Name string
-	ArgC int
-	Func HandleFunc
+	Name      string
+	Immediate bool
+	ArgC      int
+	Func      HandleFunc
 }
 
 func getCmds() map[string]Command {
@@ -84,79 +85,93 @@ func getCmds() map[string]Command {
 			Func: Incr,
 		},
 		"MULTI": {
-			Name: "MULTI",
-			ArgC: 1,
-			Func: Multi,
+			Name:      "MULTI",
+			ArgC:      1,
+			Immediate: true,
+			Func:      Multi,
 		},
 		"EXEC": {
-			Name: "EXEC",
-			ArgC: 1,
-			Func: Exec,
+			Name:      "EXEC",
+			ArgC:      1,
+			Immediate: true,
+			Func:      Exec,
 		},
 		"DISCARD": {
-			Name: "DISCARD",
-			ArgC: 1,
-			Func: Discard,
+			Name:      "DISCARD",
+			ArgC:      1,
+			Immediate: true,
+			Func:      Discard,
 		},
 	}
 }
 
+var commands map[string]Command
+
+func init() {
+	commands = getCmds()
+}
+
 func Dispatch(c *core.AppCtx, v resp.Value) []byte {
-	var commands map[string]Command = getCmds()
+	if v.Kind != resp.ArrayKind {
+		return resp.ToError(errs.ErrProtocol)
+	}
 
-	switch v.Kind {
+	l := len(v.Array)
+	if l == 0 {
+		return resp.NullBulkString()
+	}
 
-	case resp.ArrayKind:
-		l := len(v.Array)
-		if l == 0 {
-			return resp.NullBulkString()
+	cmd, errReply := lookup(v.Array)
+	if errReply != nil {
+		if c.Queuing {
+			c.GotErr = true
 		}
+		return errReply
+	}
 
-		if v.Array[0].Kind != resp.StrKind {
-			if c.Queuing {
-				c.GotErr = true
-			}
+	if c.Queuing && !cmd.Immediate {
+		c.Queue = append(c.Queue, v)
+		return resp.ToSimpleString([]byte("QUEUED"))
+	}
 
-			return resp.ToError(errs.ErrProtocol)
-		}
-
-		rawName := string(v.Array[0].Str)
-		name := strings.ToUpper(rawName)
-
-		cmd, ok := commands[name]
-		if !ok {
-			if c.Queuing {
-				c.GotErr = true
-			}
-			return resp.ToError(errs.ErrUnknownCmd, rawName)
-		}
-
-		if (cmd.ArgC > 0 && cmd.ArgC != l) || (cmd.ArgC < 0 && -l > cmd.ArgC) {
-			if c.Queuing {
-				c.GotErr = true
-			}
-			return resp.ToError(errs.ErrWrongArgC, cmd.Name)
-		}
-
-		if c.Queuing && name != "EXEC" && name != "MULTI" && name != "DISCARD" {
-			c.Queue = append(c.Queue, v)
-			return resp.ToSimpleString([]byte("QUEUED"))
-		}
-
-		if l == 1 {
-			data, err := cmd.Func(c)
-			if err != nil {
-				return resp.ToError(err, cmd.Name)
-			}
-			return data
-		}
-
-		data, err := cmd.Func(c, v.Array[1:]...)
+	if l == 1 {
+		data, err := cmd.Func(c)
 		if err != nil {
 			return resp.ToError(err, cmd.Name)
 		}
 		return data
 	}
 
-	return resp.ToError(errs.ErrProtocol)
+	data, err := cmd.Func(c, v.Array[1:]...)
+	if err != nil {
+		return resp.ToError(err, cmd.Name)
+	}
+	return data
+}
+
+func lookup(args []resp.Value) (Command, []byte) {
+	if args[0].Kind != resp.StrKind {
+		return Command{}, resp.ToError(errs.ErrProtocol)
+	}
+
+	rawName := string(args[0].Str)
+	name := strings.ToUpper(rawName)
+
+	cmd, ok := commands[name]
+	if !ok {
+		return Command{}, resp.ToError(errs.ErrUnknownCmd, rawName)
+	}
+
+	if !cmd.accepts(len(args)) {
+		return Command{}, resp.ToError(errs.ErrWrongArgC, cmd.Name)
+	}
+
+	return cmd, nil
+}
+
+func (cmd Command) accepts(l int) bool {
+	if (cmd.ArgC > 0 && cmd.ArgC != l) || (cmd.ArgC < 0 && -l > cmd.ArgC) {
+		return false
+	}
+	return true
 }

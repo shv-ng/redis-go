@@ -31,24 +31,19 @@ func Exec(c *core.AppCtx, _ ...resp.Value) ([]byte, error) {
 		return nil, errs.ErrWithoutMulti
 	}
 
-	if c.GotErr {
-		c.Queuing = false
-		c.GotErr = false
-		clear(c.Queue)
+	queue, gotErr := c.Queue, c.GotErr
+
+	resetTx(c)
+	if gotErr {
 		return nil, errs.ErrExecAbort
 	}
 
-	c.Queuing = false
-	c.GotErr = false
+	res := make([][]byte, 0, len(queue))
 
-	res := [][]byte{}
-
-	for _, v := range c.Queue {
+	for _, v := range queue {
 		data := Dispatch(c, v)
 		res = append(res, data)
 	}
-
-	clear(c.Queue)
 
 	return resp.ToArrayRaw(res), nil
 }
@@ -58,9 +53,13 @@ func Discard(c *core.AppCtx, _ ...resp.Value) ([]byte, error) {
 		return nil, errs.ErrWithoutMulti
 	}
 
-	c.Queuing = false
-	c.GotErr = false
-	clear(c.Queue)
+	resetTx(c)
 
 	return resp.ToSimpleString([]byte("OK")), nil
+}
+
+func resetTx(c *core.AppCtx) {
+	c.Queuing = false
+	c.GotErr = false
+	c.Queue = nil
 }

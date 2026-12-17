@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net"
@@ -15,13 +16,19 @@ import (
 )
 
 func main() {
+
+	port := flag.Int("port", 6379, "port to start server")
+	flag.Parse()
+
+	addr := fmt.Sprintf("0.0.0.0:%d", *port)
+
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
 	fmt.Println("Logs from your program will appear here!")
 
 	// Uncomment the code below to pass the first stage
-	l, err := net.Listen("tcp", "0.0.0.0:6379")
+	l, err := net.Listen("tcp", addr)
 	if err != nil {
-		fmt.Println("Failed to bind to port 6379")
+		fmt.Printf("Failed to bind to port %d", *port)
 		os.Exit(1)
 	}
 
