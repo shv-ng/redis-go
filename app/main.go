@@ -20,16 +20,21 @@ func main() {
 		fmt.Printf("Failed to start server:", err)
 		os.Exit(1)
 	}
-
 }
+
 func run() error {
 
 	cfg := &core.Cfg{
-		Host:       "0.0.0.0",
-		Port:       "6379",
+		Host: "0.0.0.0",
+		Port: "6379",
+
 		MasterHost: "",
 		MasterPort: "",
-		Role:       core.MasterRole,
+
+		MasterReplId:     core.GenId(),
+		MasterReplOffset: 0,
+
+		Role: core.MasterRole,
 	}
 
 	port := flag.String("port", "6379", "port to start server")

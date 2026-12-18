@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"math/rand/v2"
 	"net/netip"
 	"strconv"
 	"strings"
@@ -22,6 +23,9 @@ type Cfg struct {
 
 	MasterHost string
 	MasterPort string
+
+	MasterReplId     string
+	MasterReplOffset int
 
 	Role Role
 }
@@ -79,5 +83,15 @@ func ValidateHost(host string) error {
 		return errs.ErrInvalidHost
 	}
 	return nil
+}
 
+func GenId() string {
+	chr := "abcdefghijklmnopqrstuvwxyz0123456789"
+	id := make([]byte, 40)
+	for i := range 40 {
+		c := rand.N(len(chr))
+		id[i] = chr[c]
+	}
+
+	return string(id)
 }

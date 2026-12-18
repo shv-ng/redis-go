@@ -11,7 +11,10 @@ import (
 func replication(c *core.AppCtx) []byte {
 	buf := []byte{}
 	data := []string{"# Replication"}
+
 	data = append(data, fmt.Sprintf("role:%s", c.Cfg.Role))
+	data = append(data, fmt.Sprintf("master_replid:%s", c.Cfg.MasterReplId))
+	data = append(data, fmt.Sprintf("master_repl_offset:%d", c.Cfg.MasterReplOffset))
 
 	for _, d := range data {
 		b := []byte(d + "\r\n")
