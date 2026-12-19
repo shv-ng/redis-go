@@ -72,7 +72,8 @@ func run() error {
 		defer masterConn.Close()
 
 		w := bufio.NewWriter(masterConn)
-		response(w, resp.ToBulkString([]byte("PING")))
+		response(w, resp.ToArray([][]byte{[]byte("PING")}))
+
 	}
 
 	st := store.New()
