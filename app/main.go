@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"time"
 
 	"github.com/codecrafters-io/redis-starter-go/app/cmd"
 	"github.com/codecrafters-io/redis-starter-go/app/core"
@@ -63,6 +64,17 @@ func run() error {
 		return err
 	}
 
+	if cfg.MasterPort != "" {
+		masterConn, err := net.DialTimeout("tcp", cfg.MasterAddr(), 5*time.Second)
+		if err != nil {
+			return fmt.Errorf("fail to connect master: %w", err)
+		}
+		defer masterConn.Close()
+
+		w := bufio.NewWriter(masterConn)
+		response(w, resp.ToBulkString([]byte("PING")))
+	}
+
 	st := store.New()
 
 	for {
@@ -73,7 +85,6 @@ func run() error {
 		}
 		go handler(conn, st, cfg)
 	}
-
 }
 
 func handler(conn net.Conn, st *store.Store, cfg *core.Cfg) {
